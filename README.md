@@ -1,6 +1,6 @@
 # Dalece: strona
 
-Strona firmy Dalece: **https://dalecehq.github.io**
+Strona firmy Dalece: **https://dalece.com**
 
 Na razie to sam ekran powitalny: animowany, 1-bitowy horyzont z grubych pikseli, który z lewej strony rozpada się w papier, i napis DALECE na linii horyzontu. Pod kursorem działa lupa, która powiększa obraz i drobi piksel.
 
@@ -20,6 +20,8 @@ npm run preview    # podgląd zbudowanej strony z out/
 ## Publikacja
 
 Każdy push na `main` buduje stronę i publikuje ją na GitHub Pages ([.github/workflows/pages.yml](.github/workflows/pages.yml)). Postęp widać w zakładce **Actions**.
+
+**Domena:** `dalece.com` jest ustawiona w **Settings → Pages → Custom domain**, a rekordy DNS są w GoDaddy: cztery rekordy A i cztery AAAA dla `@` wskazują na serwery GitHub Pages, a `www` to CNAME na `dalecehq.github.io`. Adres `www.dalece.com` przekierowuje na `dalece.com`.
 
 Strona jest w pełni statyczna (`output: "export"` w [next.config.ts](next.config.ts)), więc nie potrzebuje serwera.
 

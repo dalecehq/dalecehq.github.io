@@ -21,7 +21,7 @@ const description =
   "Tworzymy szyte na miarę rozwiązania między technologią a biznesem: automatyzacje procesów, integracje systemów, praktyczne wdrożenia AI oraz telemetrię IoT.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://dalecehq.github.io"),
+  metadataBase: new URL("https://dalece.com"),
   title,
   description,
   // obrazek do podglądu linku: app/opengraph-image.png i app/twitter-image.png

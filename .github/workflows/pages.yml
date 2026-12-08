@@ -1,6 +1,6 @@
 name: Publikacja na GitHub Pages
 
-# Każdy push na main buduje stronę i publikuje ją na https://dalecehq.github.io
+# Każdy push na main buduje stronę i publikuje ją na https://dalece.com
 on:
   push:
     branches: [main]
