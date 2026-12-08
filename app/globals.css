@@ -1,14 +1,12 @@
 @import "tailwindcss";
-@import "tw-animate-css";
 
 @theme inline {
   --color-ink: var(--ink);
   --color-paper: var(--paper);
   --color-paper-2: var(--paper-2);
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-host-grotesk), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-host-grotesk), ui-sans-serif, system-ui, sans-serif;
   --font-pixel: var(--font-tiny5), ui-monospace, monospace;
-  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 :root {
@@ -62,12 +60,10 @@ body {
   /* telefon: czarny napis na jasnym tle pod obrazem, nad hasłem */
   top: auto;
   bottom: 6rem;
-}
-
-/* Miejsce, w którym kończy się kolumna i zaczyna obraz, w układzie napisu. */
-.hero-word {
+  /* od tego miejsca litery są jasne z konturem (na obrazie), przed nim czarne */
   --split: 100%;
 }
+
 
 .hero-word-ink,
 .hero-word-paper {
@@ -134,98 +130,15 @@ body {
   }
 }
 
-.horizon-draw {
-  transform-origin: left;
-  animation: draw 1.1s cubic-bezier(0.7, 0, 0.2, 1) both;
-}
-
-@keyframes draw {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
-/* ---------- Pasek przewijany ---------- */
-
-.marquee-track {
-  animation: marquee 38s linear infinite;
-}
-
-@keyframes marquee {
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-/* ---------- Dither z CSS (bloki, przyciski) ---------- */
-
-.dither-25 {
-  background-image: radial-gradient(var(--ink) 1px, transparent 1.2px);
-  background-size: 6px 6px;
-}
-
-.dither-50 {
-  background-image:
-    linear-gradient(45deg, var(--ink) 25%, transparent 25%, transparent 75%, var(--ink) 75%),
-    linear-gradient(45deg, var(--ink) 25%, transparent 25%, transparent 75%, var(--ink) 75%);
-  background-size: 6px 6px;
-  background-position: 0 0, 3px 3px;
-}
-
-.pixel-btn {
-  box-shadow: 4px 4px 0 0 var(--ink);
-  transition: transform 0.12s steps(2), box-shadow 0.12s steps(2);
-}
-
-.pixel-btn:hover {
-  transform: translate(2px, 2px);
-  box-shadow: 2px 2px 0 0 var(--ink);
-}
-
-.pixel-btn:active {
-  transform: translate(4px, 4px);
-  box-shadow: 0 0 0 0 var(--ink);
-}
-
-.pixel-btn-inv {
-  box-shadow: 4px 4px 0 0 var(--paper);
-}
-
-.pixel-btn-inv:hover {
-  box-shadow: 2px 2px 0 0 var(--paper);
-}
-
-.pixel-btn-inv:active {
-  box-shadow: 0 0 0 0 var(--paper);
-}
-
-.blink {
-  animation: blink 1.1s steps(1, end) infinite;
-}
-
-@keyframes blink {
-  50% {
-    opacity: 0;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
   .hero-letter,
-  .fade-up,
-  .horizon-draw {
+  .fade-up {
     animation: none !important;
     clip-path: none !important;
     opacity: 1 !important;
     transform: none !important;
-  }
-  .marquee-track,
-  .blink {
-    animation: none !important;
   }
 }

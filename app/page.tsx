@@ -1,5 +1,5 @@
-import { DaleceSite } from "@/components/dalece-site";
+import { Hero } from "@/components/hero";
 
 export default function HomePage() {
-  return <DaleceSite />;
+  return <Hero />;
 }

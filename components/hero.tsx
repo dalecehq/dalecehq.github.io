@@ -2,7 +2,7 @@
 
 import React from "react";
 
-import { DitherHorizon } from "@/components/ui/dither-horizon";
+import { DitherHorizon } from "@/components/dither-horizon";
 
 const WORD = "DALECE";
 
@@ -14,7 +14,7 @@ function Letters() {
   ));
 }
 
-export function DaleceSite() {
+export function Hero() {
   return (
     <main className="relative min-h-dvh overflow-x-clip">
       <section id="top" aria-label="Dalece" className="relative h-[var(--frame-h)]">
