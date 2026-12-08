@@ -193,7 +193,7 @@ void main() {
   vec2 uvFull = p / u_res;
   float f = u_fadeDir < 0.5
     ? smoothstep(0.2, 0.48, uvFull.x)
-    : 1.0 - smoothstep(0.6, 0.84, uvFull.y);
+    : 1.0 - smoothstep(0.5, 0.74, uvFull.y);
   float thr2 = mix(bayer8(cellId + 3.0), hash(cellId * 1.37 + 9.2), 0.5);
   if (thr2 >= f) lit = 1.0;
 

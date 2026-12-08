@@ -55,16 +55,18 @@ body {
 .hero-word {
   font-family: var(--font-tiny5), ui-monospace, monospace;
   font-variation-settings: "wdth" var(--wdth, 100), "JITT" var(--jitt, 0);
-  font-size: clamp(4rem, 16.5vw, 22rem);
+  font-size: 24vw;
   line-height: 0.74;
   letter-spacing: -0.02em;
-  transform: translateY(calc(-100% + 0.035em));
   white-space: nowrap;
+  /* telefon: czarny napis na jasnym tle pod obrazem, nad hasłem */
+  top: auto;
+  bottom: 6rem;
 }
 
 /* Miejsce, w którym kończy się kolumna i zaczyna obraz, w układzie napisu. */
 .hero-word {
-  --split: 0px;
+  --split: 100%;
 }
 
 .hero-word-ink,
@@ -91,6 +93,10 @@ body {
   .hero-word {
     font-size: clamp(7rem, 14.6vw, 26rem);
     --split: calc(34vw - 1.6vw);
+    /* komputer: napis stoi na linii horyzontu */
+    top: var(--horizon-y);
+    bottom: auto;
+    transform: translateY(calc(-100% + 0.035em));
   }
 }
 

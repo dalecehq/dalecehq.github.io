@@ -30,7 +30,6 @@ export function DaleceSite() {
         <h1
           aria-label="Dalece"
           className="hero-word pointer-events-none absolute left-[4vw] z-10 select-none lg:left-[1.6vw]"
-          style={{ top: "var(--horizon-y)" }}
         >
           <span aria-hidden="true" className="hero-word-ink">
             <Letters />
