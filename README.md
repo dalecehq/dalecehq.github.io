@@ -32,6 +32,7 @@ Strona jest w pełni statyczna (`output: "export"` w [next.config.ts](next.confi
 | [app/globals.css](app/globals.css) | Kolory, wysokość horyzontu (`--horizon`), kierunek przejścia (`--fade-dir`), wygląd i animacja napisu |
 | [app/layout.tsx](app/layout.tsx) | Czcionki (Tiny5, Host Grotesk), tytuł i opis strony |
 | `app/icon.svg`, `app/apple-icon.png` | Ikonka w karcie przeglądarki i na ekranie telefonu (D z logo) |
+| `app/opengraph-image.png`, `app/twitter-image.png` | Obrazek do podglądu linku (LinkedIn, Messenger, Slack, X), 1200×630; źródło w [identyfikacja/udostepnianie](https://github.com/dalecehq/identyfikacja/tree/main/udostepnianie) |
 
 Horyzont i kierunek przejścia ustawia CSS (`--horizon`, `--fade-dir`), a shader czyta je stamtąd, więc napis i obraz zawsze trafiają w tę samą linię. Na komputerze obraz wchodzi z lewej, na telefonie od dołu.
 
