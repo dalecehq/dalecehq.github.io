@@ -195,10 +195,7 @@ void main() {
     ? smoothstep(0.2, 0.48, uvFull.x)
     : 1.0 - smoothstep(0.6, 0.84, uvFull.y);
   float thr2 = mix(bayer8(cellId + 3.0), hash(cellId * 1.37 + 9.2), 0.5);
-  if (thr2 >= f) {
-    float onLine = step(abs(q.y - u_horizon), cellUv * 0.5);
-    lit = 1.0 - onLine * step(0.0, ease - 0.05);
-  }
+  if (thr2 >= f) lit = 1.0;
 
   // obręcz lupy
   if (u_lens > 0.01 && abs(dm - radius) < max(1.0, u_fine * 0.45)) lit = 1.0 - lit;
