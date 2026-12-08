@@ -21,9 +21,32 @@ npm run preview    # podgląd zbudowanej strony z out/
 
 Każdy push na `main` buduje stronę i publikuje ją na GitHub Pages ([.github/workflows/pages.yml](.github/workflows/pages.yml)). Postęp widać w zakładce **Actions**.
 
-**Domena:** `dalece.com` jest ustawiona w **Settings → Pages → Custom domain**, a rekordy DNS są w GoDaddy: cztery rekordy A i cztery AAAA dla `@` wskazują na serwery GitHub Pages, a `www` to CNAME na `dalecehq.github.io`. Adres `www.dalece.com` przekierowuje na `dalece.com`.
+Publikację można też uruchomić ręcznie: **Actions → Publikacja na GitHub Pages → Run workflow** albo z terminala:
+
+```bash
+gh workflow run pages.yml -R dalecehq/dalecehq.github.io
+```
 
 Strona jest w pełni statyczna (`output: "export"` w [next.config.ts](next.config.ts)), więc nie potrzebuje serwera.
+
+## Domena
+
+Strona jest podpięta pod domenę **[dalece.com](https://dalece.com)** (od 8 grudnia 2026 r.).
+
+| Co | Stan |
+| --- | --- |
+| `https://dalece.com` | działa, certyfikat HTTPS od GitHuba |
+| `http://dalece.com` | przekierowuje na `https://dalece.com` (HTTPS wymuszone) |
+| `www.dalece.com` | przekierowuje na `https://dalece.com` |
+
+**Jak to jest ustawione:**
+
+- Rejestrator i DNS: GoDaddy.
+- `@` (dalece.com): rekordy A `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153` oraz AAAA `2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153`, `2606:50c0:8003::153` (serwery GitHub Pages).
+- `www`: CNAME na `dalecehq.github.io`.
+- GitHub: **Settings → Pages → Custom domain** = `dalece.com`, zaznaczone **Enforce HTTPS**.
+
+Domeny nie trzeba wpisywać w kodzie (plik `CNAME` nie jest potrzebny przy publikacji przez Actions). Adres strony w metadanych jest w [app/layout.tsx](app/layout.tsx) (`metadataBase`).
 
 ## Co gdzie jest
 
