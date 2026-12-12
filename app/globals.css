@@ -6,7 +6,6 @@
   --color-paper-2: var(--paper-2);
   --font-sans: var(--font-host-grotesk), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-host-grotesk), ui-sans-serif, system-ui, sans-serif;
-  --font-pixel: var(--font-tiny5), ui-monospace, monospace;
 }
 
 :root {
@@ -14,23 +13,21 @@
   --paper: #ece6d6;
   --paper-2: #e2dbc8;
 
-  /* Hero: obraz na cały ekran; napis i shader liczą horyzont z tych zmiennych. */
+  /* Hero: obraz na cały ekran; shader czyta wysokość horyzontu z --horizon. */
   --frame-h: max(100svh, 640px);
-  --horizon: 0.45;
-  --fade-dir: 1; /* 0: obraz wchodzi z lewej, 1: od dołu */
-  --horizon-y: calc(var(--frame-h) * var(--horizon));
+  --horizon: 0.55;
 }
 
 @media (min-width: 1024px) {
   :root {
     --frame-h: max(100svh, 700px);
     --horizon: 0.6;
-    --fade-dir: 0;
   }
 }
 
 html {
   scroll-behavior: smooth;
+  scrollbar-color: var(--ink) var(--paper);
 }
 
 body {
@@ -48,97 +45,33 @@ body {
   outline-offset: 3px;
 }
 
-/* ---------- Napis DALECE ---------- */
+/* ---------- Adres pod obrazem ---------- */
 
-.hero-word {
-  font-family: var(--font-tiny5), ui-monospace, monospace;
-  font-variation-settings: "wdth" var(--wdth, 100), "JITT" var(--jitt, 0);
-  font-size: 24vw;
-  line-height: 0.74;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-  /* telefon: czarny napis na jasnym tle pod obrazem, nad hasłem */
-  top: auto;
-  bottom: 6rem;
-  /* od tego miejsca litery są jasne z konturem (na obrazie), przed nim czarne */
-  --split: 100%;
-}
-
-
-.hero-word-ink,
-.hero-word-paper {
-  display: block;
-}
-
-.hero-word-ink {
-  color: var(--ink);
-  clip-path: inset(0 calc(100% - var(--split)) 0 0);
-}
-
-.hero-word-paper {
-  position: absolute;
-  inset: 0;
-  color: var(--paper);
-  -webkit-text-stroke: 0.07em var(--ink);
-  paint-order: stroke fill;
-  text-shadow: 0.05em 0.05em 0 var(--ink);
-  clip-path: inset(-0.2em -0.2em -0.2em var(--split));
-}
-
-@media (min-width: 1024px) {
-  .hero-word {
-    font-size: clamp(7rem, 14.6vw, 26rem);
-    --split: calc(34vw - 1.6vw);
-    /* komputer: napis stoi na linii horyzontu */
-    top: var(--horizon-y);
-    bottom: auto;
-    transform: translateY(calc(-100% + 0.035em));
+@layer components {
+  .email-link {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(1.75rem, 8.5vw, 5.5rem);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    text-decoration-line: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 0.14em;
+    overflow-wrap: anywhere;
+    /* miejsce na odwrócone tło przy najechaniu, bez przesuwania tekstu */
+    padding-inline: 0.1em;
+    margin-inline: -0.1em;
   }
-}
 
-.hero-letter {
-  display: inline-block;
-  clip-path: inset(100% -0.3em -0.3em -0.3em);
-  animation: rise 0.9s steps(7, end) both;
-  animation-delay: calc(0.55s + var(--i) * 0.09s);
-}
-
-@keyframes rise {
-  from {
-    clip-path: inset(100% -0.3em -0.3em -0.3em);
-    transform: translateY(0.18em);
-  }
-  to {
-    clip-path: inset(-0.3em -0.3em -0.3em -0.3em);
-    transform: translateY(0);
-  }
-}
-
-.fade-up {
-  animation: fadeUp 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  animation-delay: var(--d, 0s);
-}
-
-@keyframes fadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
+  /* 1-bit: najechanie odwraca kolory zamiast je rozjaśniać */
+  .email-link:hover {
+    background: var(--ink);
+    color: var(--paper);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
-  }
-  .hero-letter,
-  .fade-up {
-    animation: none !important;
-    clip-path: none !important;
-    opacity: 1 !important;
-    transform: none !important;
   }
 }
