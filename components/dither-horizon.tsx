@@ -5,8 +5,10 @@ import { useEffect, useRef } from "react";
 /**
  * 1-bitowy, animowany horyzont rysowany w WebGL.
  * Scena (niebo, słońce, chmury, morze, odbicie, ląd) liczona jest dla środka
- * każdej "grubej" komórki i progowana macierzą Bayera 8x8. Pod kursorem działa
- * lupa: powiększa i drobi piksel, żeby było widać dalej.
+ * każdej "grubej" komórki i progowana macierzą Bayera 8x8. Lupa powiększa
+ * i drobi piksel, żeby było widać dalej. Domyślnie stoi na statku w środku
+ * słońca, który niesie flagę z napisem DALECE (czytelnym dopiero w lupie);
+ * kursor (albo palec) może ją przejąć, a po zejściu z obrazu wraca na statek.
  */
 
 export interface PointerInfo {
@@ -36,6 +38,39 @@ export interface DitherHorizonProps {
   className?: string;
 }
 
+/** Powiększenie w lupie. */
+const ZOOM = 1.7;
+/** Lupa otwiera się na statku chwilę po wejściu obrazu (intro trwa INTRO_S). */
+const INTRO_S = 1.8;
+const LENS_OPEN_S = INTRO_S + 0.35;
+
+/**
+ * Statek rysowany jest w komórkach lupy (1 komórka = 1 drobny piksel pod lupą),
+ * żeby litery na fladze trafiały dokładnie w siatkę i były ostre.
+ * Środek jego obrysu (x od -34 do 18, y od -1 do 42, licząc od stopy masztu
+ * na horyzoncie) stoi pod środkiem słońca; tam też domyślnie stoi lupa.
+ */
+const BOAT_CX = -8;
+const BOAT_CY = 20.5;
+
+/** DALECE z czcionki Tiny5: litery 4 × 5 px z odstępem 1 px, wiersze od góry. */
+const FLAG_TEXT = [
+  "###...##..#....####..##..####",
+  "#..#.#..#.#....#....#..#.#...",
+  "#..#.####.#....###..#....###.",
+  "#..#.#..#.#....#....#..#.#...",
+  "###..#..#.####.####..##..####",
+];
+const FLAG_W = FLAG_TEXT[0].length;
+
+// GLSL ES 1.0 nie ma stałych tablic ani operacji bitowych: kolumna napisu to liczba 0..31 (bit 0 = górny wiersz)
+const FLAG_COLUMNS = Array.from({ length: FLAG_W }, (_, c) => {
+  const bits = FLAG_TEXT.reduce((acc, row, r) => acc + (row[c] === "#" ? 2 ** r : 0), 0);
+  return `  if (c < ${c}.5) return ${bits}.0;`;
+}).join("\n");
+
+const glsl = (n: number) => n.toFixed(4);
+
 const VERTEX = `
 attribute vec2 position;
 void main() { gl_Position = vec4(position, 0.0, 1.0); }
@@ -46,7 +81,7 @@ precision highp float;
 
 uniform vec2 u_res;
 uniform float u_time;
-uniform vec2 u_mouse;
+uniform vec2 u_mouse; // środek lupy (kursor albo statek)
 uniform float u_lens;
 uniform float u_cell;
 uniform float u_fine;
@@ -54,7 +89,6 @@ uniform float u_radius;
 uniform float u_intro;
 uniform float u_horizon;
 uniform float u_scroll;
-uniform float u_fadeDir;
 uniform vec3 u_ink;
 uniform vec3 u_paper;
 
@@ -87,14 +121,57 @@ float bayer2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75);
 float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
 float bayer8(vec2 a) { return bayer4(0.5 * a) * 0.25 + bayer2(a); }
 
-// q: x w [0, aspect], y w [0, 1] liczone od góry
-float scene(vec2 q, vec2 cellId, float cellUv) {
+vec2 sunAt() {
+  return vec2(0.5 * u_res.x / u_res.y, u_horizon - 0.12 - 0.03 * sin(u_time * 0.11) + u_scroll * 0.3);
+}
+
+// kolumna napisu DALECE, c = 0..${FLAG_W - 1}
+float flagColumn(float c) {
+${FLAG_COLUMNS}
+  return 0.0;
+}
+
+float flagLetter(float c, float r) {
+  if (c < 0.0 || c > ${FLAG_W - 1}.0 || r < 0.0 || r > 4.0) return 0.0;
+  return mod(floor(flagColumn(c) / exp2(r) + 0.01), 2.0);
+}
+
+// statek w komórkach lupy: x w prawo, y w górę, (0, 0) = stopa masztu tuż nad horyzontem
+// 0 = nic, 1 = sylwetka, 2 = litera na fladze
+float boat(vec2 b, float t) {
+  float x = b.x;
+  float y = b.y;
+
+  // kadłub, lekko zanurzony
+  if (y >= -1.0 && y <= 4.0 && abs(x + 0.5) < 14.0 + y) return 1.0;
+  // maszt
+  if (x >= 0.0 && x <= 1.0 && y >= 5.0 && y <= 41.0) return 1.0;
+  // fok (z przodu) i grot (z tyłu), z przerwą przy maszcie i nad pokładem
+  if (x >= 3.0 && y >= 8.0 && y <= 32.0 && x - 3.0 < (33.0 - y) * 0.55) return 1.0;
+  if (x <= -2.0 && y >= 8.0 && y <= 30.0 && -2.0 - x < (31.0 - y) * 0.6) return 1.0;
+
+  // flaga przy szczycie masztu, powiewa w stronę rufy: całe litery przeskakują o komórkę,
+  // więc napis zostaje czytelny; im dalej od masztu, tym mocniej
+  float c = x + 31.0; // 0..30 to płat flagi, < 0 to jaskółczy ogon
+  if (c < -3.0 || c > 30.0) return 0.0;
+  float seg = clamp(floor((c - 1.0) / 5.0), 0.0, 5.0); // litera 0..5 (D…E)
+  float amp = (5.0 - seg) / 5.0 * 1.2;
+  float r = 40.0 - y + floor(sin(seg * 1.1 - t * 2.2) * amp + 0.5); // wiersz 0..6 od góry
+  if (r < 0.0 || r > 6.0) return 0.0;
+  if (c < 0.0 && abs(r - 3.0) < -c) return 0.0;
+  return 1.0 + flagLetter(c - 1.0, r - 1.0);
+}
+
+// q: x w [0, aspect], y w [0, 1] liczone od góry; b: wynik boat()
+float scene(vec2 q, vec2 cellId, float cellUv, float b) {
   float t = u_time;
-  float aspect = u_res.x / u_res.y;
   float h = u_horizon;
 
   float sunR = 0.15;
-  vec2 sun = vec2(aspect * mix(0.66, 0.62, u_fadeDir), h - 0.12 - 0.03 * sin(t * 0.11) + u_scroll * 0.3);
+  vec2 sun = sunAt();
+
+  if (b > 1.5) return 1.0;
+  if (b > 0.5) return -1.0;
 
   // linia horyzontu
   if (abs(q.y - h) < cellUv * 0.5) return 0.97;
@@ -124,13 +201,6 @@ float scene(vec2 q, vec2 cellId, float cellUv) {
       float s = hash(cellId + 17.0);
       if (s > 0.991) v = max(v, step(0.2, sin(t * 1.7 + s * 400.0)));
     }
-
-    // statek daleko na horyzoncie: widać go dopiero w lupie
-    float sx = mod(t * 0.006 + 0.35, aspect + 0.2) - 0.1;
-    float hull = step(abs(q.x - sx), 0.016 - (h - q.y) * 0.8) * step(h - 0.006, q.y);
-    float mast = step(abs(q.x - sx + 0.004), 0.0012) * step(h - 0.03, q.y);
-    float sail = step(abs(q.x - sx + 0.0005), 0.009 * (q.y - (h - 0.028)) / 0.022) * step(h - 0.028, q.y) * step(q.y, h - 0.007);
-    if (hull + mast + sail > 0.0) v = 0.0;
 
     return v;
   }
@@ -175,11 +245,26 @@ void main() {
   float cell = inLens ? u_fine : base;
   vec2 cellId = floor(p / cell);
   vec2 center = (cellId + 0.5) * cell;
-  if (inLens) center = u_mouse + (center - u_mouse) / 1.7;
+  if (inLens) center = u_mouse + (center - u_mouse) / ${glsl(ZOOM)};
+
+  // statek: stopa masztu na horyzoncie, środek obrysu pod środkiem słońca
+  float unit = u_fine / ${glsl(ZOOM)};
+  vec2 origin = vec2(sunAt().x * u_res.y + ${glsl(-BOAT_CX)} * unit, u_horizon * u_res.y);
+  vec2 bc;
+  if (inLens) {
+    // w lupie siatka statku pokrywa się z siatką pikseli, więc litery są ostre
+    vec2 anchor = floor((u_mouse + (origin - u_mouse) * ${glsl(ZOOM)}) / cell + 0.5);
+    bc = vec2(cellId.x - anchor.x, anchor.y - cellId.y - 1.0);
+  } else {
+    vec2 d = (center - origin) / unit;
+    bc = floor(vec2(d.x, -d.y));
+  }
+  float b = boat(bc, u_time);
+  if (!inLens) b = min(b, 1.0); // poza lupą flaga to sama sylwetka
 
   vec2 q = center / u_res.y;
-  float cellUv = (inLens ? cell / 1.7 : cell) / u_res.y;
-  float v = scene(q, cellId, cellUv);
+  float cellUv = (inLens ? cell / ${glsl(ZOOM)} : cell) / u_res.y;
+  float v = scene(q, cellId, cellUv, b);
 
   // odsłanianie od linii horyzontu
   float reveal = ease * 0.9;
@@ -188,14 +273,6 @@ void main() {
   // Bayer z domieszką szumu: mniej siatki, bardziej "ziarno" jak w druku
   float thr = mix(bayer8(cellId), hash(cellId * 0.731 + 3.1), 0.42);
   float lit = step(thr, v);
-
-  // płynne wejście obrazu w stronę: z lewej (komputer) albo od dołu (telefon)
-  vec2 uvFull = p / u_res;
-  float f = u_fadeDir < 0.5
-    ? smoothstep(0.2, 0.48, uvFull.x)
-    : 1.0 - smoothstep(0.5, 0.74, uvFull.y);
-  float thr2 = mix(bayer8(cellId + 3.0), hash(cellId * 1.37 + 9.2), 0.5);
-  if (thr2 >= f) lit = 1.0;
 
   // obręcz lupy
   if (u_lens > 0.01 && abs(dm - radius) < max(1.0, u_fine * 0.45)) lit = 1.0 - lit;
@@ -273,7 +350,7 @@ export function DitherHorizon({
 
     const names = [
       "res", "time", "mouse", "lens", "cell", "fine", "radius",
-      "intro", "horizon", "scroll", "fadeDir", "ink", "paper",
+      "intro", "horizon", "scroll", "ink", "paper",
     ] as const;
     const u = Object.fromEntries(
       names.map((n) => [n, gl.getUniformLocation(program, `u_${n}`)]),
@@ -281,16 +358,11 @@ export function DitherHorizon({
 
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    // horyzont i kierunek przejścia czytamy z CSS (--horizon, --fade-dir), żeby napis i obraz się zgadzały
-    let layout = { horizon: props.current.horizon, fadeDir: 0 };
+    // wysokość horyzontu czytamy z CSS (--horizon), inna na telefonie i na komputerze
+    let layout = { horizon: props.current.horizon };
     const readLayout = () => {
-      const cs = getComputedStyle(canvas);
-      const h = parseFloat(cs.getPropertyValue("--horizon"));
-      const f = parseFloat(cs.getPropertyValue("--fade-dir"));
-      layout = {
-        horizon: Number.isFinite(h) ? h : props.current.horizon,
-        fadeDir: Number.isFinite(f) ? f : 0,
-      };
+      const h = parseFloat(getComputedStyle(canvas).getPropertyValue("--horizon"));
+      layout = { horizon: Number.isFinite(h) ? h : props.current.horizon };
     };
     readLayout();
 
@@ -306,7 +378,10 @@ export function DitherHorizon({
       gl.viewport(0, 0, canvas.width, canvas.height);
     };
 
-    const mouse = { x: -1e4, y: -1e4, inside: false };
+    const mouse = { x: 0, y: 0, inside: false };
+    // środek lupy w px CSS; płynie do kursora albo z powrotem na statek
+    const lensAt = { x: Number.NaN, y: Number.NaN };
+    let following = false; // lupa dogoniła kursor i chodzi za nim 1:1
     let lens = 0;
     let elapsed = 20;
     let introStart: number | null = null;
@@ -314,27 +389,52 @@ export function DitherHorizon({
     let frame = 0;
     let visible = true;
 
+    // wygładzanie niezależne od częstotliwości odświeżania (rate = udział na klatkę przy 60 Hz)
+    const ease = (rate: number, dt: number) => 1 - Math.pow(1 - rate, dt * 60);
+
     const draw = (now: number) => {
       const p = props.current;
-      if (last !== null && !still) elapsed += Math.min((now - last) / 1000, 0.1);
+      const dt = last === null ? 0 : Math.min((now - last) / 1000, 0.1);
+      if (!still) elapsed += dt;
       last = now;
       if (introStart === null) introStart = now;
-      const intro = still ? 1 : Math.min(1, (now - introStart) / 1800);
-
-      const target = mouse.inside ? 1 : 0;
-      lens = still ? target : lens + (target - lens) * 0.16;
+      const since = (now - introStart) / 1000;
+      const intro = still ? 1 : Math.min(1, since / INTRO_S);
 
       resize();
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+
+      // domyślne ułożenie: lupa na środku statku (pod środkiem słońca, na linii horyzontu)
+      const fine = Math.max(1, Math.round(p.fineCell * dpr));
+      const unit = fine / ZOOM / dpr; // komórka statku w px CSS
+      const boatX = w * 0.5;
+      const boatY = h * layout.horizon - BOAT_CY * unit;
+      const tx = mouse.inside ? mouse.x : boatX;
+      const ty = mouse.inside ? mouse.y : boatY;
+      if (still || Number.isNaN(lensAt.x) || (mouse.inside && following)) {
+        lensAt.x = tx;
+        lensAt.y = ty;
+      } else {
+        const k = ease(mouse.inside ? 0.35 : 0.07, dt);
+        lensAt.x += (tx - lensAt.x) * k;
+        lensAt.y += (ty - lensAt.y) * k;
+        if (mouse.inside && Math.hypot(tx - lensAt.x, ty - lensAt.y) < 1) following = true;
+      }
+
+      const open = mouse.inside || still || since > LENS_OPEN_S ? 1 : 0;
+      lens = still ? open : lens + (open - lens) * ease(mouse.inside ? 0.16 : 0.05, dt);
+
       gl.uniform2f(u.res, canvas.width, canvas.height);
       gl.uniform1f(u.time, elapsed);
-      gl.uniform2f(u.mouse, mouse.x * dpr, mouse.y * dpr);
+      gl.uniform2f(u.mouse, lensAt.x * dpr, lensAt.y * dpr);
       gl.uniform1f(u.lens, lens);
       gl.uniform1f(u.cell, Math.round(p.cell * dpr));
-      gl.uniform1f(u.fine, Math.max(1, Math.round(p.fineCell * dpr)));
-      gl.uniform1f(u.radius, p.lensRadius * dpr);
+      gl.uniform1f(u.fine, fine);
+      // na wąskim telefonie lupa nie może zasłonić połowy obrazu
+      gl.uniform1f(u.radius, Math.min(p.lensRadius, w * 0.32) * dpr);
       gl.uniform1f(u.intro, intro);
       gl.uniform1f(u.horizon, layout.horizon);
-      gl.uniform1f(u.fadeDir, layout.fadeDir);
       gl.uniform1f(u.scroll, Math.min(1, Math.max(0, p.scrollRef?.current ?? 0)));
       gl.uniform3fv(u.ink, hexToVec3(p.ink));
       gl.uniform3fv(u.paper, hexToVec3(p.paper));
@@ -370,12 +470,14 @@ export function DitherHorizon({
       const rect = canvas.getBoundingClientRect();
       mouse.x = e.clientX - rect.left;
       mouse.y = e.clientY - rect.top;
+      if (!mouse.inside) following = false;
       mouse.inside = true;
       report();
       if (still) requestAnimationFrame(draw);
     };
     const onLeave = () => {
       mouse.inside = false;
+      following = false;
       report();
       if (still) requestAnimationFrame(draw);
     };

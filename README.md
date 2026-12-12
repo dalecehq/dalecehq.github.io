@@ -2,7 +2,9 @@
 
 Strona firmy Dalece: **https://dalece.com**
 
-Na razie to sam ekran powitalny: animowany, 1-bitowy horyzont z grubych pikseli, który z lewej strony rozpada się w papier, i napis DALECE na linii horyzontu. Pod kursorem działa lupa, która powiększa obraz i drobi piksel.
+Jedna prosta strona. Na górze animowany, 1-bitowy horyzont z grubych pikseli na cały ekran, ze słońcem i statkiem pośrodku. Pod spodem tylko adres `kontakt@dalece.com` i stopka.
+
+Lupa powiększa obraz i drobi piksel. Domyślnie stoi na statku w środku słońca: otwiera się na nim zaraz po wejściu obrazu. Dopiero w lupie widać, że statek niesie flagę z napisem DALECE (litery z czcionki Tiny5, piksel w piksel). Kursor (albo palec) może ją przejąć, a gdy zjedzie z obrazu, lupa wraca na statek. Na stronie nie ma osobnego dużego napisu; nagłówek `h1` „Dalece” jest tylko dla czytników ekranu i wyszukiwarek.
 
 Kolory, logo, czcionki i zasady stylu są w repozytorium [dalecehq/identyfikacja](https://github.com/dalecehq/identyfikacja).
 
@@ -52,14 +54,16 @@ Domeny nie trzeba wpisywać w kodzie (plik `CNAME` nie jest potrzebny przy publi
 
 | Plik | Co robi |
 | --- | --- |
-| [components/dither-horizon.tsx](components/dither-horizon.tsx) | Obraz horyzontu: shader WebGL (niebo, słońce, chmury, morze, odbicie, ląd, daleki statek), dither Bayera 8×8, lupa pod kursorem, płynne przejście w papier |
-| [components/hero.tsx](components/hero.tsx) | Układ ekranu: obraz, napis DALECE i hasło |
-| [app/globals.css](app/globals.css) | Kolory, wysokość horyzontu (`--horizon`), kierunek przejścia (`--fade-dir`), wygląd i animacja napisu |
-| [app/layout.tsx](app/layout.tsx) | Czcionki (Tiny5, Host Grotesk), tytuł i opis strony |
+| [components/dither-horizon.tsx](components/dither-horizon.tsx) | Obraz horyzontu: shader WebGL (niebo, słońce, chmury, morze, odbicie, ląd, statek z flagą DALECE w środku słońca), dither Bayera 8×8, lupa (domyślnie na statku) |
+| [components/hero.tsx](components/hero.tsx) | Ekran powitalny: obraz na cały ekran i ukryty nagłówek „Dalece” |
+| [components/contact.tsx](components/contact.tsx) | Adres `kontakt@dalece.com` pod obrazem (link do poczty) |
+| [components/site-footer.tsx](components/site-footer.tsx) | Stopka: hasło i © |
+| [app/globals.css](app/globals.css) | Kolory, wysokość ekranu powitalnego i horyzontu (`--frame-h`, `--horizon`), wygląd adresu pod obrazem |
+| [app/layout.tsx](app/layout.tsx) | Czcionka (Host Grotesk), tytuł i opis strony |
 | `app/icon.svg`, `app/apple-icon.png` | Ikonka w karcie przeglądarki i na ekranie telefonu (D z logo) |
 | `app/opengraph-image.png`, `app/twitter-image.png` | Obrazek do podglądu linku (LinkedIn, Messenger, Slack, X), 1200×630; źródło w [identyfikacja/udostepnianie](https://github.com/dalecehq/identyfikacja/tree/main/udostepnianie) |
 
-Horyzont i kierunek przejścia ustawia CSS (`--horizon`, `--fade-dir`), a shader czyta je stamtąd, więc napis i obraz zawsze trafiają w tę samą linię. Na komputerze obraz wchodzi z lewej, na telefonie od dołu.
+Wysokość horyzontu ustawia CSS (`--horizon`: 0,55 na telefonie, 0,6 na komputerze), a shader czyta ją stamtąd.
 
 Przy ustawieniu systemu „ogranicz ruch” animacje się zatrzymują, a obraz pokazuje jedną klatkę.
 
