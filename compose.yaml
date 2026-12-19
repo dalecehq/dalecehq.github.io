@@ -1,0 +1,45 @@
+# Podgląd i build strony w Dockerze, bez Node na Macu.
+# node_modules i cache Next.js leżą w wolumenach Dockera, nie w folderze repozytorium.
+#
+#   docker compose up                               podgląd na http://localhost:3000 (Ctrl+C kończy)
+#   docker compose up -d                            to samo w tle; zatrzymanie: docker compose stop
+#   docker compose run --rm strona npm run lint     sprawdzenie kodu, jak w publikacji na GitHubie
+#   docker compose run --rm strona npm run build    gotowa strona w out/
+#
+# Sprzątanie:
+#   docker compose down                             usuwa kontener
+#   docker compose down -v --rmi all                usuwa też wolumeny (node_modules, cache) i obraz Node
+
+name: dalece-strona
+
+services:
+  strona:
+    image: node:24-bookworm-slim # ta sama wersja Node co w publikacji (.github/workflows/pages.yml)
+    working_dir: /app
+    volumes:
+      - .:/app
+      - strona-node-modules:/app/node_modules
+      - strona-next:/app/.next
+      - npm-cache:/root/.npm
+    environment:
+      NEXT_TELEMETRY_DISABLED: "1"
+      NPM_CONFIG_UPDATE_NOTIFIER: "false"
+    ports:
+      - "127.0.0.1:3000:3000"
+    # Przy każdym starcie: npm ci tylko wtedy, gdy package-lock.json jest nowszy niż zainstalowane paczki.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        if [ ! -f node_modules/.package-lock.json ] || [ package-lock.json -nt node_modules/.package-lock.json ]; then
+          npm ci --no-audit --no-fund
+        fi
+        exec "$$@"
+      - sh
+    command: npm run dev -- -H 0.0.0.0
+    init: true
+
+volumes:
+  strona-node-modules:
+  strona-next:
+  npm-cache:
