@@ -17,6 +17,14 @@ npm run build      # gotowa strona w folderze out/
 npm run preview    # podgląd zbudowanej strony z out/
 ```
 
+Albo w Dockerze, bez Node na Macu ([compose.yaml](compose.yaml)):
+
+```bash
+docker compose up                               # podgląd na http://localhost:3000
+docker compose run --rm strona npm run lint     # sprawdzenie kodu
+docker compose run --rm strona npm run build    # gotowa strona w out/
+```
+
 ## Publikacja
 
 Każdy push na `main` buduje stronę i publikuje ją na GitHub Pages ([.github/workflows/pages.yml](.github/workflows/pages.yml)). Postęp widać w zakładce **Actions**.
